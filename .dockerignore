@@ -1,0 +1,45 @@
+# Virtual environment
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+
+# Local config and credentials
+.env
+config/config.yaml
+
+# Output files
+output/*.csv
+
+# Test files
+tests/
+.pytest_cache/
+*.pytest_cache
+
+# Documentation
+*.md
+!README.md
+
+# Misc
+.DS_Store
+.claude/
+*.log
+cc-metrics-openapi.json
+test_connection.sh

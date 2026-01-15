@@ -111,6 +111,104 @@ Advanced: You can also use Python's module syntax:
 python -m src.main
 ```
 
+### Docker/Podman Usage
+
+If you prefer to run the exporter in a container without installing Python locally, you can use Docker or Podman.
+
+#### Prerequisites
+
+- Docker **OR** Podman installed
+
+#### Setup
+
+1. **Ensure configuration files exist:**
+
+```bash
+# Create .env file with credentials
+cp .env.example .env
+# Edit .env and add your API credentials
+
+# Create config file with cluster ID
+cp config/config.example.yaml config/config.yaml
+# Edit config/config.yaml and set your cluster_id
+```
+
+2. **Build the container image:**
+
+```bash
+./build.sh
+```
+
+The script will automatically detect whether you have Docker or Podman installed and use the appropriate command.
+
+#### Running the Container
+
+Simply run:
+
+```bash
+./run.sh
+```
+
+The script will:
+- Detect Docker or Podman automatically
+- Validate that required config files exist
+- Create the output directory if needed
+- Mount volumes correctly
+- Run the exporter and remove the container when done
+
+**What happens:**
+- Container starts and mounts `./output`, `config/config.yaml`, and `.env`
+- Metrics are fetched and processed
+- CSV file is written to `./output` directory on your host
+- Container exits and is removed automatically
+
+#### Manual Container Commands
+
+If you prefer to run manually:
+
+**With Docker:**
+```bash
+docker build -t confluent-metrics-exporter:latest .
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd)/output:/app/output" \
+  -v "$(pwd)/config/config.yaml:/app/config/config.yaml:ro" \
+  -v "$(pwd)/.env:/app/.env:ro" \
+  confluent-metrics-exporter:latest
+```
+
+**With Podman:**
+```bash
+podman build -t confluent-metrics-exporter:latest .
+podman run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd)/output:/app/output" \
+  -v "$(pwd)/config/config.yaml:/app/config/config.yaml:ro" \
+  -v "$(pwd)/.env:/app/.env:ro" \
+  confluent-metrics-exporter:latest
+```
+
+**Note:** The `--user "$(id -u):$(id -g)"` flag runs the container with your host user's UID/GID, ensuring output files are owned by you and avoiding permission issues.
+
+#### Viewing Logs
+
+Logs are printed to stdout. To save logs to a file:
+
+```bash
+./run.sh | tee metrics-export.log
+```
+
+#### Scheduling with Containers
+
+**Using cron:**
+
+```bash
+# Run daily at 2 AM
+0 2 * * * cd /path/to/metrics-exporter && ./run.sh
+```
+
+**Note:** The output files will appear in `./output/` on your host machine with the same filenames as non-container usage.
+
 ### Output
 
 The tool will:
@@ -261,6 +359,55 @@ logging:
 - Look at log messages for specific errors
 - Try with DEBUG logging level
 
+### Container Issues (Docker/Podman)
+
+#### Permission Denied on Output Directory
+
+**Problem:** Container cannot write to `./output` directory
+
+**Solution:**
+
+The `run.sh` script automatically runs the container with your host user's UID/GID to avoid this issue. If you're running manually or still experiencing permission problems:
+
+```bash
+# Option 1: Run with your user's UID/GID (recommended)
+docker run --rm \
+  --user "$(id -u):$(id -g)" \
+  -v "$(pwd)/output:/app/output" \
+  [other options...]
+
+# Option 2: Make output directory writable by everyone
+chmod 777 output
+```
+
+#### Config File Not Found
+
+**Problem:** `FileNotFoundError: config/config.yaml`
+
+**Solution:**
+- Ensure `config/config.yaml` exists before running
+- Check the file path in run.sh
+- Verify you're running from the project root directory
+
+#### Environment Variables Not Loaded
+
+**Problem:** Authentication failed in Docker
+
+**Solution:**
+- Ensure `.env` file exists and has correct format
+- The run.sh script checks for .env file existence
+- Try using `-e` flags to pass env vars directly in manual run
+- Verify no extra spaces or quotes in .env values
+
+#### Neither Docker nor Podman Found
+
+**Problem:** `Error: Neither docker nor podman found`
+
+**Solution:**
+- Install Docker: https://docs.docker.com/get-docker/
+- Or install Podman: https://podman.io/getting-started/installation
+- Verify installation: `docker --version` or `podman --version`
+
 ## Project Structure
 
 ```
@@ -375,6 +522,6 @@ Contributions are welcome! Areas for improvement:
 - Initial release
 - Support for throughput, size, and record count metrics
 - 7-day period with hourly granularity
-- CSV export with max, median, mean aggregations
+- CSV export with max, current, mean aggregations
 - Automatic retry and rate limiting
 - Record metrics auto-discovery
