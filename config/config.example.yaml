@@ -1,0 +1,108 @@
+# Confluent Cloud Metrics Exporter Configuration
+
+# Confluent Cloud API Configuration
+confluent_cloud:
+  # API endpoint (default for Confluent Cloud)
+  api_endpoint: "https://api.telemetry.confluent.cloud"
+
+  # API credentials (loaded from environment variables)
+  # Set these in .env file or export them before running
+  api_key: "${CONFLUENT_API_KEY}"
+  api_secret: "${CONFLUENT_API_SECRET}"
+
+  # Your Kafka cluster ID (format: lkc-xxxxx)
+  # Find this in Confluent Cloud Console under Cluster Settings
+  cluster_id: "lkc-xxxxx"
+
+  # Dataset type (options: cloud, cloud-custom, USM, health-plus)
+  dataset: "cloud"
+
+# Metrics Configuration
+metrics:
+  # Time range configuration
+  time_range:
+    # Number of days to fetch (7 for 7-day period)
+    days: 7
+
+    # Data granularity (PT1H = hourly, PT1M = per minute)
+    # PT1H recommended for 7-day queries
+    granularity: "PT1H"
+
+  # List of metrics to fetch
+  # Record count metrics will be auto-discovered
+  metrics_list:
+    - name: "io.confluent.kafka.server/received_bytes"
+      description: "Bytes received (throughput in)"
+
+    - name: "io.confluent.kafka.server/sent_bytes"
+      description: "Bytes sent (throughput out)"
+
+    - name: "io.confluent.kafka.server/retained_bytes"
+      description: "Retained bytes (storage size)"
+
+    # You can add more metrics here
+    # - name: "io.confluent.kafka.server/request_count"
+    #   description: "Total request count"
+
+# Data Processing Configuration
+processing:
+  # Aggregations to compute per topic
+  # Options: current, max, average (mean), min, median, sum, count
+  aggregations:
+    - "current"  # Most recent value (last data point)
+    - "max"      # Maximum value across all hours
+    - "average"  # Average value across all hours
+
+  # Group by labels (must include metric.topic for per-topic stats)
+  group_by:
+    - "metric.topic"
+
+# Export Configuration
+export:
+  # Output directory for CSV files
+  output_directory: "./output"
+
+  # Filename template
+  # Available placeholders: {cluster_id}, {timestamp}
+  filename_template: "kafka_metrics_{cluster_id}_{timestamp}.csv"
+
+  # Include timestamp in filename
+  include_timestamp: true
+
+  # Timestamp format for filename
+  timestamp_format: "%Y%m%d_%H%M%S"
+
+# API Client Configuration
+api_client:
+  # Request timeout in seconds
+  timeout: 30
+
+  # Verify SSL certificates
+  verify_ssl: true
+
+  # Rate limiting configuration
+  rate_limit:
+    # Max requests per minute (API limit is 300, use 250 for safety)
+    max_requests_per_minute: 250
+
+  # Retry configuration
+  retry:
+    max_attempts: 5
+    initial_backoff: 1    # seconds
+    max_backoff: 60       # seconds
+    exponential_base: 2
+    jitter: true
+
+# Logging Configuration
+logging:
+  # Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
+  level: "INFO"
+
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  # Optional log file (comment out to disable file logging)
+  # file: "metrics_exporter.log"
+
+  # Log to console
+  console: true
